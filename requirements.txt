@@ -1,4 +1,5 @@
 mss>=10.2,<11
+frida>=17,<18
 winrt-runtime==3.2.1
 winrt-Windows.Foundation==3.2.1
 winrt-Windows.Foundation.Collections==3.2.1

@@ -20,6 +20,8 @@ if not exist ".venv\Scripts\python.exe" (
 if errorlevel 1 goto failed
 ".venv\Scripts\python.exe" prepare_eztrans.py
 if errorlevel 1 goto failed
+".venv\Scripts\python.exe" prepare_textractor.py
+if errorlevel 1 goto failed
 echo Setup complete. Double-click run.bat to launch VNTrans.
 pause
 exit /b 0

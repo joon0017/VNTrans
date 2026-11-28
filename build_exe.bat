@@ -15,7 +15,9 @@ if errorlevel 1 (
 if errorlevel 1 goto failed
 ".venv\Scripts\python.exe" prepare_eztrans.py
 if errorlevel 1 goto failed
-".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --onefile --windowed --name VNTrans --collect-submodules winrt --add-data "runtime32;runtime32" --add-data "eztrans_helper.py;." vntrans.py
+".venv\Scripts\python.exe" prepare_textractor.py
+if errorlevel 1 goto failed
+".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --onefile --windowed --name VNTrans --collect-submodules winrt --collect-all frida --add-data "runtime32;runtime32" --add-data "textractor;textractor" --add-data "eztrans_helper.py;." vntrans.py
 if errorlevel 1 goto failed
 echo Executable created: dist\VNTrans.exe
 pause

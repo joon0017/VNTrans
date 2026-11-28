@@ -194,12 +194,61 @@ def gui_check():
                 time.sleep(0.02)
             assert app.viewer is None
             assert root.state() != "withdrawn"
+            assert len(app.notebook.tabs()) == 2
+            # Hook mode uses shared translation settings and ignores OCR fields.
+            from game_hook import GameProcess, HookText
+            game = GameProcess(1234, "Game.exe", "RPG Maker test", "C:/test/Game.exe", 123)
+            with patch("vntrans.list_processes", return_value=[game]):
+                app.select_process()
+                root.update()
+                dialog = next(child for child in root.winfo_children() if isinstance(child, tk.Toplevel))
+                from tkinter import ttk
+                tree = next(child for child in dialog.winfo_children() if isinstance(child, ttk.Treeview))
+                tree.selection_set("1234")
+                button = next(child for child in dialog.winfo_children() if isinstance(child, ttk.Button) and child["text"] == "선택")
+                button.invoke()
+                assert app.game == game
+            def fake_hook(game, preset, key, stop, publish, control):
+                assert (preset.source, preset.target) == ("ja", "ko")
+                control.record(HookText(game.pid, "dialogue", "JavaScript", "こんにちは。"))
+                control.record(HookText(game.pid, "menu", "JavaScript", "メニュー"))
+                publish("こんにちは。", "안녕하세요.", "후킹 중")
+                stop.wait(10)
+            app.fields["x"].set("invalid OCR coordinate")
+            with patch("vntrans.hook_worker", side_effect=fake_hook):
+                app.start_game()
+                deadline = time.monotonic() + 3
+                while app.original.get("1.0", "end-1c") != "こんにちは。" and time.monotonic() < deadline:
+                    root.update()
+                    time.sleep(0.02)
+                assert app.translated.get("1.0", "end-1c") == "안녕하세요."
+                assert len(app.hook_combo["values"]) == 3
+                assert app.hook_dialog.winfo_exists()
+                assert len(app.hook_tree.get_children()) == 2
+                app.hook_tree.selection_set("menu")
+                app.preview_hook()
+                assert app.hook_preview.get("1.0", "end-1c") == "メニュー"
+                apply = next(child for child in app.hook_dialog.winfo_children() if isinstance(child, ttk.Button))
+                apply.invoke()
+                assert app.hook_control.selected == "menu"
+                app.poll()
+                assert not app.hook_dialog.winfo_exists(), "Picker must not repeatedly open"
+                app.show_hook_picker()
+                assert app.hook_tree.selection() == ("menu",)
+                app.choose_hook("auto")
+                assert app.hook_control.selected == "auto"
+                app.close_viewer()
+                while app.viewer is not None and time.monotonic() < deadline:
+                    root.update()
+                    time.sleep(0.02)
+                assert app.viewer is None
+                assert root.state() != "withdrawn"
         finally:
             app.stop.set()
             if app.thread:
                 app.thread.join(timeout=2)
             root.destroy()
-    print("GUI startup, area selection cancellation, viewer updates and return to settings: passed")
+    print("GUI: OCR regression, RPG tab, process picker, hook viewer, stream discovery and return to settings passed")
 
 
 if __name__ == "__main__":
